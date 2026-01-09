@@ -1,126 +1,96 @@
-# MVP Boilerplate
+# RoomBoard MVP
 
-Next.js boilerplate optimized for rapid MVP development with Postgres, Docker, Auth, and Resend email.
+A simple, single-page web app for real-time meeting room booking. Book or cancel meeting rooms with a single click - no login required.
+
+## 🎯 What is RoomBoard?
+
+RoomBoard displays real-time availability of three meeting rooms and allows office staff to book or cancel bookings instantly without dealing with calendars or authentication. Each booking is for exactly 1 hour and automatically expires.
+
+## ✨ Features
+
+- **Real-time Status**: See all rooms and their availability at a glance
+- **One-Click Booking**: Book any free room for 1 hour with a single click
+- **Session-Based Ownership**: Cancel only your own bookings (tracked via browser session)
+- **Auto-Expiry**: Bookings automatically expire after 1 hour
+- **No Authentication**: No login or user accounts required
+- **Conflict Prevention**: Can't double-book rooms
+- **Live Updates**: Status updates every 5 seconds for all users
 
 ## 🚀 Quick Start
 
-```bash
-# 1. Copy environment variables
-cp .env.example .env
+### Prerequisites
 
-# 2. Start with Docker
+- Docker and Docker Compose installed
+- Port 3000 and 5432 available
+
+### Setup and Run
+
+```bash
+# 1. Clone the repository (if not already done)
+git clone <repo-url>
+cd <repo-directory>
+
+# 2. Start the application with Docker
 docker-compose up
 
-# 3. Run migrations (in another terminal)
+# 3. Run database migrations (in another terminal)
 docker-compose exec app npm run db:migrate
 
 # 4. Visit http://localhost:3000
 ```
 
-## 📦 What's Included
+That's it! The app should now be running with three conference rooms ready to book.
 
-- **Next.js 14** with App Router
-- **PostgreSQL** database
-- **Docker & Docker Compose** for easy setup
-- **JWT Authentication** (removable if not needed)
-- **Resend Email** integration (removable if not needed)
-- **TypeScript** ready
-- **Tailwind CSS** for styling
+## 📖 How to Use
 
-## 🗂️ Project Structure
+1. **View Room Status**: Open http://localhost:3000 to see all three rooms
+   - Green indicator = Room is Free
+   - Red indicator = Room is Booked (with end time displayed)
 
-```
-├── app/                    # Next.js App Router
-│   ├── api/               # API routes
-│   │   ├── auth/          # Auth endpoints (removable)
-│   │   └── example/       # Example API route
-│   ├── (auth)/            # Auth pages (removable)
-│   ├── dashboard/         # Protected route example (removable)
-│   └── page.jsx          # Home page
-├── lib/                   # Utilities
-│   ├── db.js             # Database connection
-│   ├── auth.js           # JWT helpers (removable)
-│   ├── email.js           # Resend setup (removable)
-│   └── utils.js           # Utility functions
-├── components/            # React components
-├── prisma/               # Database migrations
-└── middleware.js         # Route protection (removable)
-```
+2. **Book a Room**: Click "Book for 1 Hour" on any free room
+   - Room is instantly reserved for exactly 1 hour from now
+   - You'll see a "Cancel Booking" button
 
-## 🔧 Configuration
+3. **Cancel a Booking**: Click "Cancel Booking" on rooms you've booked
+   - Only you can cancel your own bookings
+   - Other users will see "Booked by Another User"
 
-### Environment Variables
+4. **Real-Time Updates**: The page auto-refreshes every 5 seconds
+   - See bookings made by other users in real-time
+   - Expired bookings are automatically cleaned up
 
-Edit `.env` file:
+## 🏗️ Architecture
 
-```env
-DATABASE_URL=postgresql://user:pass@db:5432/mvpdb
-JWT_SECRET=your-secret-key
-RESEND_API_KEY=re_xxxxx  # Optional
-```
+### Tech Stack
 
-### Database Migrations
+- **Frontend**: Next.js 14 (React) with App Router
+- **Backend**: Next.js API Routes (Node.js)
+- **Database**: PostgreSQL 15
+- **Session Tracking**: Browser localStorage (no server-side sessions)
+- **Real-time**: Client-side polling (every 5 seconds)
+- **Styling**: Tailwind CSS
 
-Migrations are in `prisma/migrations/`. Run them with:
+### Data Model
 
-```bash
-npm run db:migrate
-```
+**rooms**
+- `id`: Primary key
+- `name`: Room name (unique)
 
-Or manually:
+**bookings**
+- `id`: Primary key
+- `room_id`: Foreign key to rooms
+- `start_time`: When booking starts
+- `end_time`: When booking expires (1 hour after start)
+- `session_id`: Browser session identifier for ownership
 
-```bash
-docker-compose exec db psql -U user -d mvpdb -f /path/to/migration.sql
-```
+### API Endpoints
 
-## 🎯 Using with Cursor Agent
+- `GET /api/rooms` - List all rooms with current status
+- `GET /api/rooms/:roomId` - Get single room status
+- `POST /api/rooms/:roomId/book` - Book a room (body: `{ sessionId }`)
+- `POST /api/rooms/:roomId/cancel` - Cancel booking (body: `{ sessionId }`)
 
-1. **Copy this boilerplate** to your new MVP repo
-2. **Remove unused features**:
-   - Delete `app/(auth)/` if no auth needed
-   - Delete `middleware.js` if no protected routes
-   - Delete `lib/email.js` if no emails
-   - Remove Resend from `package.json`
-3. **Implement your MVP** based on the blueprint:
-   - Add API routes in `app/api/`
-   - Add pages in `app/`
-   - Create database migrations
-   - Build components in `components/`
-
-## 🗑️ Removing Unused Features
-
-### Remove Authentication
-
-```bash
-# Delete files
-rm -rf app/(auth) app/dashboard app/api/auth
-rm lib/auth.js middleware.js
-
-# Remove from package.json
-npm uninstall jsonwebtoken bcryptjs @types/jsonwebtoken @types/bcryptjs
-```
-
-### Remove Email
-
-```bash
-# Delete file
-rm lib/email.js
-
-# Remove from package.json
-npm uninstall resend
-```
-
-### Remove Tailwind
-
-```bash
-# Delete files
-rm tailwind.config.js postcss.config.js app/globals.css
-
-# Remove from package.json
-npm uninstall tailwindcss postcss autoprefixer
-```
-
-## 📝 Development
+## 🔧 Development
 
 ### Local Development (without Docker)
 
@@ -128,8 +98,11 @@ npm uninstall tailwindcss postcss autoprefixer
 # Install dependencies
 npm install
 
-# Start Postgres (or use Docker just for DB)
+# Start PostgreSQL (use Docker for DB only)
 docker-compose up db
+
+# Set DATABASE_URL in .env
+echo "DATABASE_URL=postgresql://user:pass@localhost:5432/mvpdb" > .env
 
 # Run migrations
 npm run db:migrate
@@ -141,11 +114,88 @@ npm run dev
 ### Database Access
 
 ```bash
-# Connect to Postgres
+# Connect to database
 docker-compose exec db psql -U user -d mvpdb
 
-# Or from host
-psql -h localhost -U user -d mvpdb
+# View rooms
+SELECT * FROM rooms;
+
+# View active bookings
+SELECT * FROM bookings WHERE end_time > NOW();
+```
+
+### Project Structure
+
+```
+├── app/
+│   ├── api/
+│   │   └── rooms/              # API endpoints
+│   │       ├── route.js        # GET /api/rooms
+│   │       └── [roomId]/
+│   │           ├── route.js    # GET /api/rooms/:id
+│   │           ├── book/       # POST /api/rooms/:id/book
+│   │           └── cancel/     # POST /api/rooms/:id/cancel
+│   ├── page.jsx                # Main RoomBoard dashboard
+│   ├── layout.jsx              # Root layout
+│   └── globals.css             # Global styles
+├── lib/
+│   └── db.js                   # PostgreSQL connection
+├── prisma/
+│   └── migrations/
+│       └── 001_initial.sql     # Database schema + seed data
+├── docker-compose.yml          # Docker configuration
+└── package.json                # Dependencies
+```
+
+## 🧪 Testing the Application
+
+### Manual Test Checklist
+
+1. **Initial State**
+   - [ ] All three rooms visible on load
+   - [ ] All rooms show "Free" status
+   - [ ] Each free room has "Book for 1 Hour" button
+
+2. **Booking Flow**
+   - [ ] Click "Book for 1 Hour" on Room A
+   - [ ] Room A immediately shows "Booked" with end time
+   - [ ] "Cancel Booking" button appears for Room A
+   - [ ] Open incognito window, verify Room A shows "Booked by Another User"
+
+3. **Cancellation Flow**
+   - [ ] Click "Cancel Booking" on Room A
+   - [ ] Room A immediately shows "Free" status
+   - [ ] "Book for 1 Hour" button reappears
+
+4. **Conflict Prevention**
+   - [ ] Book Room B
+   - [ ] Try to book Room B again (in incognito) - should fail with error
+
+5. **Auto-Expiry** (requires waiting)
+   - [ ] Book a room
+   - [ ] Wait 1 hour (or manually update database)
+   - [ ] Verify room automatically returns to "Free" status
+
+6. **Real-Time Updates**
+   - [ ] Open app in two browser windows
+   - [ ] Book a room in window 1
+   - [ ] Within 5 seconds, verify window 2 shows the booking
+
+### Quick API Tests
+
+```bash
+# Get all rooms
+curl http://localhost:3000/api/rooms
+
+# Book a room (replace with your session ID)
+curl -X POST http://localhost:3000/api/rooms/1/book \
+  -H "Content-Type: application/json" \
+  -d '{"sessionId":"test-session-123"}'
+
+# Cancel a booking
+curl -X POST http://localhost:3000/api/rooms/1/cancel \
+  -H "Content-Type: application/json" \
+  -d '{"sessionId":"test-session-123"}'
 ```
 
 ## 🐳 Docker Commands
@@ -163,51 +213,72 @@ docker-compose logs -f app
 # Stop everything
 docker-compose down
 
-# Stop and remove volumes
+# Reset database (remove all data)
 docker-compose down -v
+docker-compose up
 
-# Rebuild
+# Rebuild containers
 docker-compose build --no-cache
 ```
 
-## 📚 API Examples
+## 📝 Configuration
 
-### Health Check
+### Environment Variables
 
-```bash
-curl http://localhost:3000/api/health
+Create a `.env` file (optional for Docker, uses defaults):
+
+```env
+DATABASE_URL=postgresql://user:pass@db:5432/mvpdb
+NODE_ENV=development
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### Example API Route
+### Customization
 
-```bash
-curl http://localhost:3000/api/example
-```
+**Change room names**: Edit `prisma/migrations/001_initial.sql` before running migrations
+
+**Change booking duration**: Edit `app/api/rooms/[roomId]/book/route.js` (line with `60 * 60 * 1000`)
+
+**Change polling interval**: Edit `app/page.jsx` (line with `setInterval(fetchRooms, 5000)`)
+
+## ⚠️ Known Limitations
+
+This is an MVP with intentional limitations:
+
+- **No user accounts** - Anyone can book, tracked only by browser session
+- **Fixed 1-hour duration** - Cannot customize booking length
+- **No calendar view** - Only shows current moment
+- **No notifications** - No email or push notifications
+- **No recurrence** - Cannot book recurring meetings
+- **Session-based tracking** - Clearing browser data loses booking ownership
+- **Single location** - Assumes all rooms are in same location
+- **No booking history** - Past bookings are deleted
 
 ## 🔒 Security Notes
 
-- **Change JWT_SECRET** in production
-- **Use strong passwords** for Postgres in production
-- **Enable HTTPS** in production
-- **Review CORS settings** for production
-- **Validate all inputs** in API routes
+- This MVP uses client-generated session IDs stored in localStorage
+- Session IDs are not cryptographically secure
+- No rate limiting implemented
+- For production use, add proper authentication and authorization
 
-## 📖 Next Steps
+## 🚢 Deployment
 
-1. Review the MVP blueprint
-2. Customize database schema in `prisma/migrations/`
-3. Implement API routes in `app/api/`
-4. Build UI components in `components/`
-5. Remove unused features
-6. Deploy!
+For production deployment:
 
-## 🤝 Contributing
-
-This is a boilerplate - customize it for your needs!
+1. Use a managed PostgreSQL service (AWS RDS, Supabase, etc.)
+2. Deploy Next.js app to Vercel, Netlify, or similar
+3. Set `DATABASE_URL` environment variable
+4. Run migrations on production database
+5. Consider adding authentication for production use
 
 ## 📄 License
 
 MIT
 
+## 🤝 Contributing
 
+This is an MVP. Feel free to fork and extend!
 
+## 📞 Support
+
+For issues or questions, please open a GitHub issue.
