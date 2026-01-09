@@ -1,8 +1,8 @@
 import './globals.css'
 
 export const metadata = {
-  title: 'MVP Boilerplate',
-  description: 'Next.js MVP boilerplate with Postgres, Docker, Auth, and Resend',
+  title: 'RoomBoard - Meeting Room Booking',
+  description: 'Quick and easy meeting room booking system',
 }
 
 export default function RootLayout({ children }) {
